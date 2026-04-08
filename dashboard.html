@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Stopwatch Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      text-align: center;
+    }
+
+    h1 {
+      margin-top: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: auto;
+    }
+
+    .timer {
+      font-size: 60px;
+      margin: 20px;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .start { background: #22c55e; }
+    .reset { background: #ef4444; }
+
+    .card {
+      background: #1e293b;
+      padding: 15px;
+      margin: 10px;
+      border-radius: 10px;
+      display: inline-block;
+      width: 150px;
+    }
+
+    table {
+      width: 100%;
+      margin-top: 20px;
+      border-collapse: collapse;
+    }
+
+    td, th {
+      padding: 10px;
+      border-bottom: 1px solid #334155;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>⏱ Smart Stopwatch Dashboard</h1>
+
+  <div class="timer" id="display">00:00</div>
+
+  <button class="start" onclick="toggleTimer()">Start / Stop</button>
+  <button class="reset" onclick="resetTimer()">Reset</button>
+
+  <div>
+    <div class="card">Best<br><span id="best">0</span></div>
+    <div class="card">Average<br><span id="avg">0</span></div>
+    <div class="card">Efficiency<br><span id="eff">0%</span></div>
+  </div>
+
+  <canvas id="chart"></canvas>
+
+  <table>
+    <thead>
+      <tr><th>Attempt</th><th>Time</th></tr>
+    </thead>
+    <tbody id="table"></tbody>
+  </table>
+</div>
+
+<script>
+let running = false;
+let startTime = 0;
+let elapsed = 0;
+let times = [];
+
+function toggleTimer() {
+  if (!running) {
+    startTime = Date.now() - elapsed;
+    running = true;
+    update();
+  } else {
+    running = false;
+    times.push(elapsed);
+    updateStats();
+  }
+}
+
+function resetTimer() {
+  running = false;
+  elapsed = 0;
+  document.getElementById("display").innerText = "00:00";
+}
+
+function update() {
+  if (running) {
+    elapsed = Date.now() - startTime;
+
+    let sec = Math.floor(elapsed / 1000) % 60;
+    let min = Math.floor(elapsed / 60000);
+
+    document.getElementById("display").innerText =
+      String(min).padStart(2, '0') + ":" +
+      String(sec).padStart(2, '0');
+
+    requestAnimationFrame(update);
+  }
+}
+
+function updateStats() {
+  let table = document.getElementById("table");
+  table.innerHTML = "";
+
+  let sum = 0;
+  times.forEach((t, i) => {
+    let sec = Math.floor(t / 1000);
+    sum += sec;
+
+    table.innerHTML += `<tr><td>${i+1}</td><td>${sec}s</td></tr>`;
+  });
+
+  let best = Math.min(...times.map(t => Math.floor(t/1000)));
+  let avg = Math.floor(sum / times.length);
+
+  let first = Math.floor(times[0]/1000);
+  let last = Math.floor(times[times.length-1]/1000);
+
+  let efficiency = ((first - last) / first * 100).toFixed(1);
+
+  document.getElementById("best").innerText = best + "s";
+  document.getElementById("avg").innerText = avg + "s";
+  document.getElementById("eff").innerText = efficiency + "%";
+
+  drawChart();
+}
+
+function drawChart() {
+  let data = times.map(t => Math.floor(t/1000));
+
+  new Chart(document.getElementById("chart"), {
+    type: 'line',
+    data: {
+      labels: data.map((_, i) => i + 1),
+      datasets: [{
+        label: 'Time (seconds)',
+        data: data
+      }]
+    }
+  });
+}
+</script>
+
+</body>
+</html>
